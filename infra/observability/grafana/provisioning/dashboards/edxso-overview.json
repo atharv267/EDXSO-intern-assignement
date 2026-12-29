@@ -1,0 +1,152 @@
+{
+  "uid": "edxso-studio-overview",
+  "title": "EDXSO AI Video-Ad Studio — Operations & Security",
+  "tags": ["edxso", "devsecops", "fictional"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Synthetic Generate Canary (1=OK, 0=FAIL)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "edxso_synthetic_generate_success", "legendFormat": "canary" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "FAIL", "color": "red" }, "1": { "text": "OK", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Worker Health (1=Healthy)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "edxso_worker_healthy", "legendFormat": "worker" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Credit Reservations Outstanding",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "edxso_credit_reservations_outstanding", "legendFormat": "credits" }]
+    },
+    {
+      "id": 4,
+      "title": "Oldest Queued Job Age (s)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "edxso_job_oldest_age_seconds", "legendFormat": "age_s" }]
+    },
+    {
+      "id": 5,
+      "title": "API Request Rate (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(rate(edxso_http_requests_total[1m])) by (route)", "legendFormat": "{{route}}" }]
+    },
+    {
+      "id": 6,
+      "title": "API Error Rate (4xx & 5xx ratio)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(edxso_http_requests_total{status=~\"5..\"}[5m])) / clamp_min(sum(rate(edxso_http_requests_total[5m])), 0.001)",
+          "legendFormat": "5xx ratio"
+        },
+        {
+          "expr": "sum(rate(edxso_http_requests_total{status=~\"4..\"}[5m])) / clamp_min(sum(rate(edxso_http_requests_total[5m])), 0.001)",
+          "legendFormat": "4xx ratio"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "API Latency p50 / p95 / p99 (s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(edxso_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(edxso_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(edxso_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Queue Length & Outbox Pending",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "edxso_job_queue_length", "legendFormat": "queued jobs" },
+        { "expr": "edxso_outbox_pending_count", "legendFormat": "pending outbox" }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Job Failure Rate & Terminal Jobs",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        {
+          "expr": "sum(rate(edxso_jobs_terminal_total{status=~\"failed|abandoned\"}[5m])) / clamp_min(sum(rate(edxso_jobs_terminal_total[5m])), 0.001)",
+          "legendFormat": "failure/abandoned ratio"
+        },
+        {
+          "expr": "sum(rate(edxso_jobs_reconciled_total[5m]))",
+          "legendFormat": "reconciled/s"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Security Signals (401/403, Rate Limits, Admin)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum(increase(edxso_auth_failures_total[5m])) by (status)", "legendFormat": "auth {{status}}" },
+        { "expr": "sum(increase(edxso_rate_limit_hits_total[5m])) by (scope)", "legendFormat": "rate-limit {{scope}}" },
+        { "expr": "sum(increase(edxso_admin_actions_total[5m])) by (action)", "legendFormat": "admin {{action}}" }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Recent Structured JSON Logs (Loki)",
+      "type": "logs",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "datasource": { "type": "loki", "uid": "Loki" },
+      "targets": [{ "expr": "{container=~\".*(api|worker|beat|proxy).*\"}", "refId": "A" }]
+    }
+  ]
+}

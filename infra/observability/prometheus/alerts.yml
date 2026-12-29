@@ -1,0 +1,64 @@
+groups:
+  - name: edxso_operational_alerts
+    rules:
+      # Catches the fictional incident (production frontend calling http://localhost:8000/api)
+      # within < 5 minutes even while server 5xx error-rate alerts remain silent.
+      - alert: SyntheticGenerateFailed
+        expr: edxso_synthetic_generate_success == 0 or absent(edxso_synthetic_generate_success)
+        for: 2m
+        labels:
+          severity: critical
+          category: operational
+        annotations:
+          summary: "Synthetic Generate Video canary failed"
+          description: "The 60s Playwright canary failed to click Generate Video and receive 202 from same-origin /api/generate. Check for client-side API URL regressions (e.g., localhost:8000) or frontend/proxy breakage."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#synthetic-generate-failed"
+
+      - alert: ApiHighErrorRate
+        expr: |
+          (
+            sum(rate(edxso_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(edxso_http_requests_total[5m])), 0.001)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+          category: operational
+        annotations:
+          summary: "API 5xx error rate above 5%"
+          description: "FastAPI 5xx ratio exceeded 5% over the last 5 minutes."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#api-high-error-rate"
+
+      - alert: QueueBacklogOrOldestJobHigh
+        expr: edxso_job_queue_length > 25 or edxso_job_oldest_age_seconds > 180 or edxso_outbox_pending_count > 10
+        for: 2m
+        labels:
+          severity: warning
+          category: operational
+        annotations:
+          summary: "Job queue backlog, oldest job age, or outbox pending count is high"
+          description: "Check Redis connectivity, Celery worker concurrency, and outbox dispatcher logs."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#queue-backlog"
+
+      - alert: WorkerUnhealthy
+        expr: edxso_worker_healthy == 0 or absent(edxso_worker_healthy)
+        for: 1m
+        labels:
+          severity: critical
+          category: operational
+        annotations:
+          summary: "No healthy Celery worker heartbeat detected"
+          description: "Worker heartbeat missing from Redis for >1m. Jobs will stall and be reconciled as abandoned."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#worker-unhealthy"
+
+      - alert: OutstandingCreditReservationsHigh
+        expr: edxso_credit_reservations_outstanding > 500
+        for: 5m
+        labels:
+          severity: warning
+          category: operational
+        annotations:
+          summary: "Outstanding credit reservations exceed threshold"
+          description: "Reserved credits held by non-terminal jobs exceeded 500 for 5m. Inspect reconciler audit events."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#credit-reservations"

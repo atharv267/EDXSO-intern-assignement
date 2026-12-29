@@ -1,0 +1,155 @@
+# ==============================================================================
+# Observability overlay (Prometheus, Alertmanager, Grafana, Loki, Alloy,
+# Blackbox exporter, Alert Sink, and 60s Playwright synthetic canary).
+# All UIs bind to 127.0.0.1 only — never expose through public Cloudflare Tunnel.
+# Usage:
+#   docker compose -f infra/docker-compose.yml -f infra/docker-compose.observability.yml --env-file .env up -d
+# ==============================================================================
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./observability/prometheus/security_alerts.yml:/etc/prometheus/security_alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - frontend
+      - backend
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:9093:9093"
+    networks:
+      - backend
+    mem_limit: 128m
+    cpus: 0.25
+    security_opt:
+      - no-new-privileges:true
+
+  alert-sink:
+    image: python:3.12-slim-trixie
+    restart: unless-stopped
+    user: "65534:65534"
+    command: ["python", "/app/sink.py"]
+    volumes:
+      - ./observability/alert-sink/sink.py:/app/sink.py:ro
+    networks:
+      - backend
+    mem_limit: 64m
+    cpus: 0.1
+    security_opt:
+      - no-new-privileges:true
+
+  grafana:
+    image: grafana/grafana:11.6.16
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-localdev-grafana-change-me}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./observability/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3001:3000"
+    networks:
+      - backend
+    depends_on:
+      - prometheus
+      - loki
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+
+  loki:
+    image: grafana/loki:3.6.24
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    volumes:
+      - ./observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki_data:/loki
+    networks:
+      - backend
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+
+  alloy:
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    command: ["run", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - backend
+    depends_on:
+      - loki
+    mem_limit: 256m
+    cpus: 0.25
+    security_opt:
+      - no-new-privileges:true
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    restart: unless-stopped
+    command: ["--config.file=/etc/blackbox_exporter/config.yml"]
+    volumes:
+      - ./observability/blackbox/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      - frontend
+      - backend
+    mem_limit: 64m
+    cpus: 0.25
+    security_opt:
+      - no-new-privileges:true
+
+  canary:
+    build:
+      context: ./observability/canary
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      CANARY_TARGET_URL: http://proxy:8080
+      CANARY_INTERVAL_MS: "60000"
+      CANARY_METRICS_PORT: "9108"
+      SYNTHETIC_USER_EMAIL: ${SYNTHETIC_USER_EMAIL:-}
+      SYNTHETIC_USER_PASSWORD: ${SYNTHETIC_USER_PASSWORD:-}
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      proxy:
+        condition: service_healthy
+    mem_limit: 768m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  loki_data:

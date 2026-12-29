@@ -72,8 +72,15 @@
 | `postgres` | `17-alpine3.25` | Docker Hub API |
 | `redis` | `7.2.17-alpine3.22` | Docker Hub API |
 | `nginx` | `stable-alpine3.24-perl` | Docker Hub API |
+| `prom/prometheus` | `v3.17.0` | Docker Hub API |
+| `grafana/grafana` | `11.6.16` | Docker Hub API |
+| `prom/alertmanager` | `v0.35.1` | Docker Hub API |
+| `grafana/loki` | `3.6.24` | Docker Hub API |
+| `grafana/alloy` | `v1.23.0` | Docker Hub API |
+| `prom/blackbox-exporter` | `v0.30.0` | Docker Hub API |
+| `mcr.microsoft.com/playwright` | `v1.66.1-noble` | MCR tags API |
 
-## Observability / Scanners / Load Test / GitHub Actions (Phases 5–7)
+## Observability / Scanners / Load Test / GitHub Actions (Phases 6–7)
 
 | Component | Exact Version / Full SHA | Registry Checked On |
 | --- | --- | --- |

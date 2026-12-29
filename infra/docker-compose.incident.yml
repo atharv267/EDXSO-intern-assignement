@@ -1,0 +1,11 @@
+# ==============================================================================
+# SAFE LOCAL INCIDENT REPRODUCTION OVERLAY (NEVER USE IN PRODUCTION!)
+# Simulates the fictional assignment incident where the frontend calls
+# http://localhost:8000/api so requests never reach the server and API
+# error-rate alerts stay silent — while SyntheticGenerateFailed fires < 5m.
+# ==============================================================================
+
+services:
+  proxy:
+    volumes:
+      - ./proxy/nginx.incident.conf:/etc/nginx/nginx.conf:ro

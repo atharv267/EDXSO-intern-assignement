@@ -1,0 +1,35 @@
+groups:
+  - name: edxso_security_alerts
+    rules:
+      - alert: RepeatedAuthFailures
+        expr: sum(increase(edxso_auth_failures_total[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Repeated 401/403 authentication or authorization failures"
+          description: "More than 10 auth/RBAC/IDOR failures occurred in the past 5 minutes. Investigate possible probing or credential abuse."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#repeated-auth-failures"
+
+      - alert: AbnormalRequestVolume
+        expr: sum(rate(edxso_http_requests_total[2m])) > 20 or sum(increase(edxso_rate_limit_hits_total[5m])) > 15
+        for: 1m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Abnormal API request volume or rate-limit surge"
+          description: "Request rate exceeded 20 req/s or API rate limiter rejected >15 requests in 5m. Possible scraping or automated flood."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#abnormal-volume"
+
+      - alert: UnexpectedAdminAction
+        expr: sum(increase(edxso_admin_actions_total{action!="audit.read"}[5m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+          category: security
+        annotations:
+          summary: "Privileged admin action executed"
+          description: "An admin mutation (e.g., manual reconciliation) ran. Verify actor and request_id in audit_events."
+          runbook_url: "https://github.com/<owner>/<repo>/blob/main/docs/incident-runbook.md#unexpected-admin-action"

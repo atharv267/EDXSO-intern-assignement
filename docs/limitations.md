@@ -35,6 +35,7 @@
 | Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
 | Docker Compose YAML validation & script syntax | **Passed** (`docker compose config` validated all 8 services; 4 PowerShell scripts parsed with 0 errors) |
 | Live `docker compose up`, deploy smoke test, and one-command rollback execution | `not tested` (Docker Desktop daemon was not running on the host during Phase 4; start Docker Desktop and run `.\scripts\dev.ps1 up`, `deploy -Tag v2`, `rollback` to capture live output) |
-| Monitoring, alerts, synthetic canary, incident reproduction | `not tested` (Phase 5) |
+| Observability config, alert rules, dashboard JSON, canary, incident overlay | **Validated** (Compose overlays `config -q` passed, Grafana JSON valid, JS/PS1 syntax clean) |
+| Live monitoring dashboard screenshot & firing alert capture | `not tested` (Docker Desktop daemon stopped; run `docker compose -f infra/docker-compose.yml -f infra/docker-compose.observability.yml --env-file .env up -d --build`, then `.\scripts\reproduce_incident.ps1 -Action start`) |
 | Cloudflare live zone config, scraping test, CI scans | `not tested` (Phase 6) |
 | k6 load test (baseline & tuned) | `not tested` (Phase 7) |

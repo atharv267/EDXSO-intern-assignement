@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default-local
+  group_by: ["alertname", "severity", "category"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 2h
+
+receivers:
+  # Local free-tier safe sink (replace with Slack/Discord/Email webhook in .env for live paging)
+  - name: default-local
+    webhook_configs:
+      - url: "http://alert-sink:9099/alerts"
+        send_resolved: true
