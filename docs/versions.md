@@ -2,22 +2,44 @@
 
 > Every dependency version in this file is checked against its official registry at build time (latest stable only; no betas/RCs). Exact lockfiles (`uv.lock`, `pnpm-lock.yaml`) are committed alongside this log.
 
-## Runtime Tools (Observed in Phase 1)
+## Runtime Tools
 
 | Tool | Version | Source |
 | --- | --- | --- |
 | Git | `2.52.0.windows.1` | Local Windows host |
 | Node.js | `v24.13.1` | Local Windows host |
-| Docker | `29.4.3` (build `055a478`) | Local Windows host |
+| Python (API venv) | `3.11.4` | Local Windows host |
+| Docker Engine / CLI | `29.4.3` (build `055a478`) | Local Windows host |
+| Docker Compose | `v5.1.3` | Local Windows host |
+| uv | `0.14.0` | PyPI JSON (`https://pypi.org/pypi/uv/json`) on `2026-12-29` |
 
-## Backend / Queue / Database (To be checked & pinned in Phase 2)
+## Backend / Queue / Database (Pinned in `api/pyproject.toml` + `api/uv.lock`, checked `2026-12-29`)
 
-| Package / Image | Exact Version | Registry Checked On |
+| Package | Exact Version | Registry |
 | --- | --- | --- |
-| Python | TBD | Phase 2 |
-| FastAPI / Pydantic / SQLAlchemy / asyncpg / uvicorn | TBD | Phase 2 |
-| Celery / Redis client / redis server image | TBD | Phase 2 |
-| Postgres / Supabase images & CLI | TBD | Phase 2 |
+| `fastapi` | `0.170.1` | PyPI JSON |
+| `pydantic` | `2.14.4` | PyPI JSON |
+| `pydantic-settings` | `2.16.4` | PyPI JSON |
+| `sqlalchemy` | `2.1.10` | PyPI JSON |
+| `greenlet` | `3.5.6` | PyPI JSON |
+| `asyncpg` | `0.32.0` | PyPI JSON |
+| `psycopg` | `3.3.11` | PyPI JSON |
+| `psycopg-binary` | `3.3.11` | PyPI JSON |
+| `uvicorn` | `0.58.0` | PyPI JSON |
+| `celery` | `5.7.0` | PyPI JSON |
+| `redis` | `8.2.1` | PyPI JSON |
+| `pyjwt` | `2.15.1` | PyPI JSON |
+| `cryptography` | `51.0.1` | PyPI JSON |
+| `httpx` | `0.29.0` | PyPI JSON |
+| `python-multipart` | `0.0.37` | PyPI JSON |
+| `prometheus-client` | `0.27.0` | PyPI JSON |
+| `python-dotenv` | `1.2.5` | PyPI JSON |
+| `alembic` | `1.20.1` | PyPI JSON |
+| `pytest` (dev) | `9.2.0` | PyPI JSON |
+| `pytest-asyncio` (dev) | `1.5.0` | PyPI JSON |
+| `aiosqlite` (dev) | `0.22.1` | PyPI JSON |
+| `ruff` (dev) | `0.17.8` | PyPI JSON |
+| `pip-audit` (dev) | `2.10.1` | PyPI JSON |
 
 ## Frontend / E2E (To be checked & pinned in Phase 3)
 
@@ -31,6 +53,6 @@
 | Component | Exact Version / Full SHA | Registry Checked On |
 | --- | --- | --- |
 | Prometheus / Grafana / Alertmanager / Loki / Alloy / Blackbox | TBD | Phase 5 |
-| Gitleaks / pip-audit / Semgrep / Trivy | TBD | Phase 6 |
+| Gitleaks / Semgrep / Trivy | TBD | Phase 6 |
 | GitHub Actions (40-char commit SHAs) | TBD | Phase 6 |
 | k6 | TBD | Phase 7 |

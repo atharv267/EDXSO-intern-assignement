@@ -25,9 +25,11 @@
 
 | Area | Status |
 | --- | --- |
-| Phase 1 docs, attack-surface map, threat model, Mermaid sources | Created (review pending) |
+| Phase 1 docs, attack-surface map, threat model, Mermaid sources | Created & committed (`1ceaeb7`) |
+| Phase 2 API, queue/outbox, reconciler, credits, auth, isolation (`pytest`) | **Passed** (15 passed, 1 skipped — SQLite + in-memory Redis fallback) |
+| Phase 2 live Postgres RLS, triggers, partial unique indexes (`test_rls_postgres.py`) | `not tested` (Docker Desktop daemon was not running during Phase 2; run with `POSTGRES_TEST_URL` once Docker/Supabase is up) |
+| Live Redis broker + multi-process Celery worker kill test | `not tested` (Docker daemon stopped; unit/fault-injection logic verified via pytest) |
 | Mermaid PNG renders | `not tested` (scheduled Phase 8) |
-| Backend schema, RLS, queue, credits, pytest suite | `not tested` (Phase 2) |
 | Web UI, bundle scan, Playwright, Lighthouse | `not tested` (Phase 3) |
 | Docker Compose, deploy, rollback | `not tested` (Phase 4) |
 | Monitoring, alerts, synthetic canary, incident reproduction | `not tested` (Phase 5) |
