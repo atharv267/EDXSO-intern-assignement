@@ -33,7 +33,8 @@
 | Web UI build, typecheck, `scan-bundle.mjs`, Playwright E2E (desktop + mobile) | **Passed** (`next build` 7 routes, `tsc --noEmit` clean, bundle scan clean w/ narrow documented `@supabase/auth-js` constant, 4/4 Playwright tests passed via system Chrome) |
 | Lighthouse scores | `not tested` (not yet run; run against Docker Compose same-origin stack in Phase 4/8 or locally via Chrome DevTools Lighthouse) |
 | Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
-| Docker Compose, deploy, rollback | `not tested` (Phase 4) |
+| Docker Compose YAML validation & script syntax | **Passed** (`docker compose config` validated all 8 services; 4 PowerShell scripts parsed with 0 errors) |
+| Live `docker compose up`, deploy smoke test, and one-command rollback execution | `not tested` (Docker Desktop daemon was not running on the host during Phase 4; start Docker Desktop and run `.\scripts\dev.ps1 up`, `deploy -Tag v2`, `rollback` to capture live output) |
 | Monitoring, alerts, synthetic canary, incident reproduction | `not tested` (Phase 5) |
 | Cloudflare live zone config, scraping test, CI scans | `not tested` (Phase 6) |
 | k6 load test (baseline & tuned) | `not tested` (Phase 7) |

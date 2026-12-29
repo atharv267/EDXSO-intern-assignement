@@ -62,6 +62,17 @@
 | `@types/react` (dev) | `19.3.4` | npm registry |
 | `@types/react-dom` (dev) | `19.3.0` | npm registry |
 
+## Container Base Images (Pinned in Dockerfiles & Compose, checked `2026-12-29`)
+
+| Image | Exact Tag | Registry |
+| --- | --- | --- |
+| `ghcr.io/astral-sh/uv` | `0.14.0` | GHCR (matches PyPI `uv==0.14.0`) |
+| `python` | `3.12-slim-trixie` | Docker Hub API |
+| `node` | `24.24-alpine3.25` | Docker Hub API |
+| `postgres` | `17-alpine3.25` | Docker Hub API |
+| `redis` | `7.2.17-alpine3.22` | Docker Hub API |
+| `nginx` | `stable-alpine3.24-perl` | Docker Hub API |
+
 ## Observability / Scanners / Load Test / GitHub Actions (Phases 5–7)
 
 | Component | Exact Version / Full SHA | Registry Checked On |
