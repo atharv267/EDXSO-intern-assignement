@@ -1,0 +1,35 @@
+# Known Limitations & Honest Status
+
+> Items listed here reflect real environment constraints, free-tier limits, and what has or has not been tested. Nothing is claimed as verified until run and recorded.
+
+## 1. Local Environment Snapshot (Phase 1)
+
+- **Workspace:** `docs/assignment.pdf` is not stored inside this git repository; the plan was derived from the 5-page PDF provided with the assignment brief.
+- **Missing native CLIs in sandbox PATH:** `pnpm`, `python` (only `py.exe` launcher present), `uv`, `supabase`, `k6`, `make`, `gitleaks`, `trivy`, `semgrep`, `cloudflared`, and `mmdc` were not detected. Plan uses Docker-based tool execution where possible plus `scripts/dev.ps1` alongside `Makefile`.
+- **Docker Compose inside sandbox:** Docker Desktop config access is blocked inside the sandbox environment; Compose commands will be executed outside the sandbox or by the user as needed.
+
+## 2. Cloudflare Free Plan Constraints (Verified vs Official Docs)
+
+- **WAF Custom Rules:** Limited to **5 rules per zone** (inactive/draft rules count), no regex support, no `Log` action.
+- **WAF Rate Limiting Rules:** Limited to **1 rule per zone**, IP-only counting key, short window (~10 seconds). Cannot key by user ID, cookie, header, or JA4.
+- **Bot Fight Mode:** Global toggle only; **cannot be skipped per path** via WAF custom rules (runs outside the Ruleset Engine). No per-request bot scores.
+- **Turnstile Free Tier:** Unlimited verifications, up to 20 widgets, 10 hostnames per widget, 7-day analytics; no any-hostname widgets, no ephemeral IDs, Cloudflare branding required.
+- **What the edge cannot stop:** Low-and-slow credentialed scraping, distributed residential proxy IPs, authenticated IDOR/BOLA, business logic abuse, and origin-level secret/source-map leaks.
+
+## 3. Scope Limitations (Simulation vs Production)
+
+- Video generation is simulated (`30-90s` sleep with configurable failure rate) returning a synthetic placeholder MP4. Real GPU inference scaling, media-transcoder CVEs, and third-party AI video API prompt injection are not exercised.
+- Single-host Docker Compose is used for reproducibility; multi-node high availability, managed secret vaults, and automated multi-region failover are out of scope for a 72-hour free-tier internship build.
+
+## 4. Test & Verification Status
+
+| Area | Status |
+| --- | --- |
+| Phase 1 docs, attack-surface map, threat model, Mermaid sources | Created (review pending) |
+| Mermaid PNG renders | `not tested` (scheduled Phase 8) |
+| Backend schema, RLS, queue, credits, pytest suite | `not tested` (Phase 2) |
+| Web UI, bundle scan, Playwright, Lighthouse | `not tested` (Phase 3) |
+| Docker Compose, deploy, rollback | `not tested` (Phase 4) |
+| Monitoring, alerts, synthetic canary, incident reproduction | `not tested` (Phase 5) |
+| Cloudflare live zone config, scraping test, CI scans | `not tested` (Phase 6) |
+| k6 load test (baseline & tuned) | `not tested` (Phase 7) |

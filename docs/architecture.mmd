@@ -1,0 +1,72 @@
+flowchart LR
+    subgraph Client["User / Client"]
+        Browser["Web Browser\nNext.js App Router (TS strict)\nRelative /api/* only"]
+    end
+
+    subgraph Edge["Edge Security (Cloudflare Free)"]
+        CF["Cloudflare Tunnel\nWAF (5 rules) • 1 IP Rate Rule\nBot Fight Mode • Turnstile"]
+    end
+
+    subgraph App["Application Plane (Docker Network)"]
+        Proxy["Reverse Proxy (Nginx)\nSame-origin / and /api/*\nSecurity Headers • Blocks /metrics"]
+        API["FastAPI Service\nJWT Verify • RBAC • Idempotency\nPer-user/IP Rate Limits • Domain IP"]
+        Web["Next.js Server\nNo Source Maps\nSSR/Static Assets"]
+    end
+
+    subgraph Async["Private Async Services"]
+        Redis[("Redis\nCelery Broker/Backend\nRate Limits • Heartbeats")]
+        Worker["Celery Worker\nacks_late • Backoff+Jitter\n30-90s Sim • Heartbeat"]
+        Beat["Celery Beat\nOutbox Dispatcher\nStale-Job Reconciler"]
+    end
+
+    subgraph Data["Data & Auth Layer (Supabase / Postgres)"]
+        PG[("Postgres\nRLS Default-Deny • Triggers\nAppend-only Ledger • Outbox")]
+        Auth["Supabase Auth\nJWT Issuer"]
+        Storage[("Private Storage\njob-assets • job-outputs\nShort-lived Signed URLs")]
+    end
+
+    subgraph Obs["Observability (Provisioned as Code)"]
+        Prom["Prometheus\nMetrics + Alert Rules"]
+        AM["Alertmanager\nRouting + Runbooks"]
+        Graf["Grafana\nDashboard"]
+        Loki["Loki\nJSON Logs"]
+        Alloy["Grafana Alloy\nLog Collector"]
+        BB["Blackbox Exporter"]
+        Canary["Playwright Canary (60s)\nDetects localhost incident"]
+    end
+
+    subgraph CICD["CI/CD Security (GitHub Actions)"]
+        CI["SHA-Pinned Workflows\nGitleaks • pip-audit • pnpm audit\nSemgrep • Trivy • Bundle Check"]
+    end
+
+    Browser -->|HTTPS| CF
+    CF -->|Tunnel| Proxy
+    Proxy -->|"/"| Web
+    Proxy -->|"/api/*"| API
+    Browser -.->|Auth / Sign-in| Auth
+
+    API -->|"Atomic Txn (Job+Reserve+Outbox)"| PG
+    API -->|Signed URLs / Uploads| Storage
+    API -->|Rate Limits / Heartbeat Read| Redis
+    API -->|Verify JWT| Auth
+
+    Beat -->|Poll job_outbox| PG
+    Beat -->|Enqueue Task| Redis
+    Beat -->|Reconcile stale jobs| PG
+    Redis -->|Deliver Task| Worker
+    Worker -->|Capture / Release / Status| PG
+    Worker -->|Upload Output MP4| Storage
+
+    Canary -->|"Every 60s: Click Generate"| Proxy
+    Prom -->|"Scrape /metrics"| API
+    Prom -->|"Scrape"| Canary
+    Prom -->|"Probe"| BB
+    BB --> Proxy
+    Alloy -->|Ship JSON Logs| Loki
+    API -.->|JSON stdout| Alloy
+    Worker -.->|JSON stdout| Alloy
+    Beat -.->|JSON stdout| Alloy
+    Prom --> AM
+    Graf --> Prom
+    Graf --> Loki
+    CI -.->|"Approval Gate -> Deploy"| Proxy

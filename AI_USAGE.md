@@ -1,0 +1,8 @@
+# AI Tool Usage Disclosure
+
+> Required by the assignment brief (PDF p.5): disclose each AI tool used, the task it performed, and what the candidate independently verified. The **Independently Verified By Candidate** column is intentionally left blank for the candidate to complete.
+
+| Phase | Tool / Model | Task Performed | Key Artifacts Touched | Independently Verified By Candidate |
+| --- | --- | --- | --- | --- |
+| Planning | Antigravity (Gemini Helium) | Read 5-page assignment PDF, checked workspace tools, looked up current Cloudflare Free plan limits in official docs, produced implementation plan & requirement-to-file traceability table | `implementation_plan.md` (artifact) | |
+| Phase 1 | Antigravity (Gemini Helium) | Initialized git repo, drafted `.gitignore`, `.env.example`, attack-surface map, STRIDE threat model, Mermaid system architecture and trust-boundary diagrams, initial `versions.md` and `limitations.md` | `.gitignore`, `.env.example`, `docs/attack-surface.md`, `docs/threat-model.md`, `docs/architecture.mmd`, `docs/trust-boundaries.mmd`, `docs/versions.md`, `docs/limitations.md`, `AI_USAGE.md` | |

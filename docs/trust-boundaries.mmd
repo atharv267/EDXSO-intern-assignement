@@ -1,0 +1,47 @@
+flowchart TB
+    subgraph TB1["Trust Boundary 1: Untrusted Internet -> Edge"]
+        U["User / AI Browser Agent / Scraper\n(Untrusted Input & Client State)"]
+        CF["Cloudflare Free\nTunnel • WAF • Bot Fight Mode • Turnstile"]
+    end
+
+    subgraph TB2["Trust Boundary 2: Edge -> Origin Application"]
+        PX["Reverse Proxy\nSame-Origin /api • CSP • CORS Allowlist\nBlocks /metrics & internal paths"]
+        WEB["Next.js Web (Non-Root)\nPublic config only (NO secrets/prompts)"]
+        API["FastAPI API (Non-Root)\nJWT Verify • RBAC • Object AuthZ\nMagic-byte Check • Redis Rate Limits"]
+    end
+
+    subgraph TB3["Trust Boundary 3: App -> Data & Private Storage"]
+        DB[("Postgres (RLS Default-Deny)\nCHECK balance >= 0\nState Trigger • Unique Ledger")]
+        ST[("Private Storage Buckets\nNo Public Access\nShort-lived Signed URLs")]
+        RD[("Redis (Internal Only)\nNo Host Port in Prod")]
+    end
+
+    subgraph TB4["Trust Boundary 4: Async Execution"]
+        BT["Celery Beat (Non-Root)\nOutbox Dispatch • Reconciler\nAudited Credit Release"]
+        WK["Celery Worker (Non-Root)\nacks_late • Time Limits\nNo Public Ingress"]
+    end
+
+    subgraph TB5["Trust Boundary 5: Observability Plane (Admin Only)"]
+        OB["Prometheus • Alertmanager\nGrafana • Loki • Alloy • Canary\n(No PII / No Tokens in Logs)"]
+    end
+
+    subgraph TB6["Trust Boundary 6: CI/CD Supply Chain"]
+        CI["GitHub Actions (SHA-Pinned)\nLeast-Privilege Permissions\nSecret/Dep/SAST/Image/localhost Gates\nManual Deploy Approval"]
+    end
+
+    U -->|"Threat: Scraping, Bots, Spoofing"| CF
+    CF -->|"TLS Tunnel (No Direct Origin Port)"| PX
+    PX --> WEB
+    PX -->|"Threat: BOLA/IDOR, Replay, Upload Abuse"| API
+    API -->|"Threat: SQLi, Privilege Esc, Double-Spend"| DB
+    API -->|"Threat: Public Leak, Cross-User File"| ST
+    API --> RD
+    BT --> DB
+    BT --> RD
+    RD --> WK
+    WK -->|"Server-only Domain Logic"| DB
+    WK --> ST
+    API -.->|"JSON Logs + Metrics"| OB
+    WK -.->|"JSON Logs + Heartbeat"| OB
+    BT -.->|"Audit Logs"| OB
+    CI -.->|"Signed/Tagged Images"| PX
