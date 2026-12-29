@@ -1,0 +1,31 @@
+name: Deploy (Manual Approval Required)
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Version tag or commit SHA to deploy"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-production:
+    name: Approve & Deploy Production
+    runs-on: ubuntu-latest
+    # Configure required reviewers on the "production" environment in GitHub Settings.
+    environment:
+      name: production
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate Compose stack
+        run: docker compose -f infra/docker-compose.yml --env-file .env.example config -q
+      - name: Deploy note
+        run: |
+          echo "Manual approval granted for IMAGE_TAG=${{ inputs.image_tag }}"
+          echo "Configure your self-hosted runner or SSH deploy secret to execute ./scripts/deploy.sh ${{ inputs.image_tag }}."

@@ -1,0 +1,18 @@
+flowchart LR
+    subgraph High["HIGH RISK (Mitigated / Tracked)"]
+        R1["Asset: Credits DB\nThreat: TOCTOU race overspend\nControl: Atomic SQL UPDATE + unique ledger\nEvidence: F-001 Before/After pytest"]
+        R2["Asset: Web Bundle\nThreat: localhost:8000 silent outage\nControl: Relative /api + scan-bundle + Canary\nEvidence: F-003 neg-test + Canary"]
+        R3["Asset: API / Demo Catalog\nThreat: Automated bulk scraping\nControl: Redis per-IP/user limit + CF Free WAF\nEvidence: F-002 Before/After scrape"]
+        R4["Asset: Private Storage / Jobs\nThreat: Cross-user IDOR/BOLA\nControl: JWT + profiles role + RLS + signed URL\nEvidence: pytest (live PG RLS pending)"]
+    end
+
+    subgraph Med["MEDIUM RISK (Mitigated)"]
+        R5["Asset: Queue / Redis\nThreat: Redis outage / dead worker\nControl: job_outbox + acks_late + reconciler\nEvidence: pytest fault-injection"]
+        R6["Asset: Upload Pipeline\nThreat: Spoofed/oversized file\nControl: Magic-byte sniff + 5 MiB limit\nEvidence: pytest upload tests"]
+        R7["Asset: CI/CD Supply Chain\nThreat: Unpinned Action / vuln dep / secret\nControl: SHA pins + Gitleaks/audit/Semgrep/Trivy\nEvidence: ci.yml + real audit output"]
+    end
+
+    subgraph Residual["RESIDUAL / ACCEPTED (Free Tier)"]
+        R8["Low-and-slow distributed\ncredentialed scraping"]
+        R9["Single-host Compose\n(not multi-region HA)"]
+    end

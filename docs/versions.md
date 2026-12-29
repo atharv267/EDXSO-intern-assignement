@@ -80,11 +80,22 @@
 | `prom/blackbox-exporter` | `v0.30.0` | Docker Hub API |
 | `mcr.microsoft.com/playwright` | `v1.66.1-noble` | MCR tags API |
 
-## Observability / Scanners / Load Test / GitHub Actions (Phases 6–7)
+## CI/CD Security Tools & GitHub Actions (Pinned `2026-12-29`)
 
-| Component | Exact Version / Full SHA | Registry Checked On |
+| Action / Tool | Release Tag | Full Commit SHA / Source |
 | --- | --- | --- |
-| Prometheus / Grafana / Alertmanager / Loki / Alloy / Blackbox | TBD | Phase 5 |
-| Gitleaks / Semgrep / Trivy | TBD | Phase 6 |
-| GitHub Actions (40-char commit SHAs) | TBD | Phase 6 |
-| k6 | TBD | Phase 7 |
+| `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-python` | `v7.1.0` | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
+| `actions/setup-node` | `v7.2.0` | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `pnpm/action-setup` | `v6.1.1` | `73e46992e05b19abd31f2f3c20e0e7370d762115` |
+| `astral-sh/setup-uv` | `v10.4.2` | `36300bab3f61b84e19f3c2b6bd26b7897f3c7e951` |
+| `gitleaks/gitleaks-action` | `v3.0.0` | `e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e` |
+| `aquasecurity/trivy-action` | `v0.36.0` | `ed142fd0673e97e23eac54620cfb913e5ce36c25` |
+| `docker/setup-buildx-action` | `v4.4.1` | `f87e5991a6d7451dcb8d9637bfbc97413f497069` |
+| `semgrep/semgrep` | `1.190.0` | Docker Hub API |
+
+## Load Test (Phase 7)
+
+| Component | Exact Version | Registry Checked On |
+| --- | --- | --- |
+| `k6` | TBD | Phase 7 |

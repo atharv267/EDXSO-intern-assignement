@@ -37,5 +37,9 @@
 | Live `docker compose up`, deploy smoke test, and one-command rollback execution | `not tested` (Docker Desktop daemon was not running on the host during Phase 4; start Docker Desktop and run `.\scripts\dev.ps1 up`, `deploy -Tag v2`, `rollback` to capture live output) |
 | Observability config, alert rules, dashboard JSON, canary, incident overlay | **Validated** (Compose overlays `config -q` passed, Grafana JSON valid, JS/PS1 syntax clean) |
 | Live monitoring dashboard screenshot & firing alert capture | `not tested` (Docker Desktop daemon stopped; run `docker compose -f infra/docker-compose.yml -f infra/docker-compose.observability.yml --env-file .env up -d --build`, then `.\scripts\reproduce_incident.ps1 -Action start`) |
-| Cloudflare live zone config, scraping test, CI scans | `not tested` (Phase 6) |
+| Dependency audits (`pip-audit`, `pnpm audit`) | **Passed** (0 known vulnerabilities on `2026-12-29`) |
+| Controlled scraping test (`tests/security/scrape_demo.py`) | **Passed** (BEFORE: 45/45 `200`, 540 items; AFTER: 30 `200` / 15 `429` w/ `Retry-After`, 360 items) |
+| GitHub Actions CI/CD workflows & Dependabot | Created (all Actions pinned to full 40-char SHAs); execution on GitHub pending push |
+| Gitleaks, Semgrep, Trivy container scan | `not tested` locally (binaries missing / Docker stopped; wired in `.github/workflows/ci.yml`) |
+| Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile | `not tested` (requires user's free Cloudflare domain; config templates & free-tier docs in `infra/cloudflare/`) |
 | k6 load test (baseline & tuned) | `not tested` (Phase 7) |

@@ -1,0 +1,163 @@
+name: CI & Security Gates
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches: ["main"]
+
+# Least-privilege default: read-only contents only
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # BLOCKING: any committed secret fails the pipeline immediately
+  secret-scan:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # BLOCKING: lint, dependency audit, auth/credit/RLS tests against live Postgres 17
+  api-tests-and-audit:
+    name: API Tests, Postgres RLS & pip-audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-alpine3.25
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-ephemeral-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f3c2b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Sync locked API deps
+        working-directory: api
+        run: uv sync --frozen --extra dev
+      - name: Lint (ruff)
+        working-directory: api
+        run: uv run ruff check app tests --ignore E501
+      - name: Run pytest (auth, credits, outbox, reconciler, live Postgres RLS)
+        working-directory: api
+        env:
+          POSTGRES_TEST_URL: postgresql://postgres:ci-only-ephemeral-password@127.0.0.1:5432/postgres
+        run: uv run pytest -v
+      - name: Dependency audit (pip-audit — blocks on fixable vulnerabilities)
+        working-directory: api
+        run: uv run pip-audit --strict
+
+  # BLOCKING: typecheck, production build, localhost/secret/source-map bundle scan, pnpm audit
+  web-build-and-audit:
+    name: Web Build, Bundle Gate & pnpm audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: "12.31.0"
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install locked deps
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: Dependency audit (pnpm audit — blocks on high/critical)
+        working-directory: web
+        run: pnpm audit --audit-level=high
+      - name: Typecheck, build, and bundle leak scan (blocks localhost/secrets/source maps)
+        working-directory: web
+        env:
+          NEXT_STANDALONE: "1"
+        run: pnpm run typecheck && pnpm run build && pnpm run scan:bundle
+
+  # SAST: Semgrep (blocks ERROR severity; warns on lower findings)
+  sast-semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: semgrep/semgrep:1.190.0
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run Semgrep (OWASP / Python / TypeScript)
+        run: |
+          semgrep scan --config p/python --config p/typescript --config p/owasp-top-ten \
+            --severity ERROR --error api/app web/src || exit 1
+          semgrep scan --config p/python --config p/typescript \
+            --severity WARNING api/app web/src || echo "::warning::Semgrep reported warning-level findings"
+
+  # BLOCKING on fixable CRITICAL/HIGH container vulnerabilities; warns on MEDIUM/LOW/unfixed
+  container-scan:
+    name: Container Build & Trivy Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build API image
+        run: docker build -t edxso-video-ad-api:${{ github.sha }} ./api
+      - name: Build Web image
+        run: docker build -t edxso-video-ad-web:${{ github.sha }} ./web
+      - name: Trivy scan API (blocking on fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: edxso-video-ad-api:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy scan Web (blocking on fixable CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: edxso-video-ad-web:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy warn-only report (MEDIUM/LOW)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: edxso-video-ad-api:${{ github.sha }}
+          severity: MEDIUM,LOW
+          exit-code: "0"

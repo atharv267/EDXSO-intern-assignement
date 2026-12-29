@@ -1,0 +1,18 @@
+# ==============================================================================
+# Cloudflare Tunnel (cloudflared) template — Free Tier
+# Requires a free Cloudflare account and domain managed on Cloudflare DNS.
+# NEVER commit credentials JSON or TUNNEL_TOKEN to git.
+# ==============================================================================
+tunnel: replace-with-tunnel-uuid
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  # Route only the public same-origin Nginx proxy (/) and (/api/*)
+  - hostname: studio.example.invalid
+    service: http://proxy:8080
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+
+  # Explicitly deny everything else (Grafana, Prometheus, Alertmanager, Loki, Postgres, Redis)
+  - service: http_status:404
