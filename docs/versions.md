@@ -41,12 +41,26 @@
 | `ruff` (dev) | `0.17.8` | PyPI JSON |
 | `pip-audit` (dev) | `2.10.1` | PyPI JSON |
 
-## Frontend / E2E (To be checked & pinned in Phase 3)
+## Frontend / E2E (Pinned in `web/package.json` + `web/pnpm-lock.yaml`, checked `2026-12-29`)
 
-| Package | Exact Version | Registry Checked On |
+| Package | Exact Version | Registry |
 | --- | --- | --- |
-| Next.js / React / TypeScript / Tailwind / pnpm | TBD | Phase 3 |
-| Playwright | TBD | Phase 3 |
+| `pnpm` | `12.31.0` | npm registry (`registry.npmjs.org`) |
+| `next` | `16.5.3` | npm registry |
+| `react` | `19.3.1` | npm registry |
+| `react-dom` | `19.3.1` | npm registry |
+| `typescript` | `7.1.2` | npm registry |
+| `@tailwindcss/postcss` | `4.3.5` | npm registry |
+| `tailwindcss` | `4.3.5` | npm registry |
+| `@supabase/supabase-js` | `2.121.0` | npm registry |
+| `lucide-react` | `1.96.0` | npm registry |
+| `class-variance-authority` | `0.7.1` | npm registry |
+| `clsx` | `2.1.1` | npm registry |
+| `tailwind-merge` | `3.7.3` | npm registry |
+| `@playwright/test` (dev) | `1.66.1` | npm registry |
+| `@types/node` (dev) | `26.6.12` | npm registry |
+| `@types/react` (dev) | `19.3.4` | npm registry |
+| `@types/react-dom` (dev) | `19.3.0` | npm registry |
 
 ## Observability / Scanners / Load Test / GitHub Actions (Phases 5–7)
 

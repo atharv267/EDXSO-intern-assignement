@@ -30,7 +30,9 @@
 | Phase 2 live Postgres RLS, triggers, partial unique indexes (`test_rls_postgres.py`) | `not tested` (Docker Desktop daemon was not running during Phase 2; run with `POSTGRES_TEST_URL` once Docker/Supabase is up) |
 | Live Redis broker + multi-process Celery worker kill test | `not tested` (Docker daemon stopped; unit/fault-injection logic verified via pytest) |
 | Mermaid PNG renders | `not tested` (scheduled Phase 8) |
-| Web UI, bundle scan, Playwright, Lighthouse | `not tested` (Phase 3) |
+| Web UI build, typecheck, `scan-bundle.mjs`, Playwright E2E (desktop + mobile) | **Passed** (`next build` 7 routes, `tsc --noEmit` clean, bundle scan clean w/ narrow documented `@supabase/auth-js` constant, 4/4 Playwright tests passed via system Chrome) |
+| Lighthouse scores | `not tested` (not yet run; run against Docker Compose same-origin stack in Phase 4/8 or locally via Chrome DevTools Lighthouse) |
+| Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
 | Docker Compose, deploy, rollback | `not tested` (Phase 4) |
 | Monitoring, alerts, synthetic canary, incident reproduction | `not tested` (Phase 5) |
 | Cloudflare live zone config, scraping test, CI scans | `not tested` (Phase 6) |
