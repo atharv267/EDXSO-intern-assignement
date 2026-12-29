@@ -94,8 +94,8 @@
 | `docker/setup-buildx-action` | `v4.4.1` | `f87e5991a6d7451dcb8d9637bfbc97413f497069` |
 | `semgrep/semgrep` | `1.190.0` | Docker Hub API |
 
-## Load Test (Phase 7)
+## Load Test (Pinned `2026-12-29`)
 
-| Component | Exact Version | Registry Checked On |
+| Component | Exact Version | Registry |
 | --- | --- | --- |
-| `k6` | TBD | Phase 7 |
+| `grafana/k6` | `2.4.0` | Docker Hub API |

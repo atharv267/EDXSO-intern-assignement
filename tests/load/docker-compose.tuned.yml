@@ -1,0 +1,18 @@
+# ==============================================================================
+# Candidate tuned Compose overlay for k6 Phase 7 comparison run.
+# Apply ONLY AFTER saving the untuned baseline JSON (`tests/load/results/baseline.json`).
+# ==============================================================================
+
+services:
+  api:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]
+    environment:
+      RATE_LIMIT_GENERATE_PER_MIN_USER: "60"
+      RATE_LIMIT_GENERATE_PER_MIN_IP: "300"
+    mem_limit: 1024m
+    cpus: 2.0
+
+  worker:
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--loglevel=info", "--concurrency=4"]
+    mem_limit: 1024m
+    cpus: 2.0

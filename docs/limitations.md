@@ -42,4 +42,4 @@
 | GitHub Actions CI/CD workflows & Dependabot | Created (all Actions pinned to full 40-char SHAs); execution on GitHub pending push |
 | Gitleaks, Semgrep, Trivy container scan | `not tested` locally (binaries missing / Docker stopped; wired in `.github/workflows/ci.yml`) |
 | Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile | `not tested` (requires user's free Cloudflare domain; config templates & free-tier docs in `infra/cloudflare/`) |
-| k6 load test (baseline & tuned) | `not tested` (Phase 7) |
+| k6 50-VU load test (baseline & tuned) | `not tested` (Docker Desktop daemon stopped; scripts, pinned `grafana/k6:2.4.0`, hardware specs, and tuned overlay ready in `tests/load/` and `docs/load-test-report.md`) |
