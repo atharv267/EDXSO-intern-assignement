@@ -39,6 +39,7 @@ services:
     ports:
       - "127.0.0.1:9093:9093"
     networks:
+      - frontend
       - backend
     mem_limit: 128m
     cpus: 0.25
@@ -74,6 +75,7 @@ services:
     ports:
       - "127.0.0.1:3001:3000"
     networks:
+      - frontend
       - backend
     depends_on:
       - prometheus

@@ -34,7 +34,7 @@
 | Lighthouse scores (`/` Studio production build, `2026-12-29`) | **Passed** — Mobile: Perf `95`, A11y `96`, BP `96`, SEO `100` (CLS `0.06`, LCP `2.8 s`, FCP `0.8 s`); Desktop: Perf `100`, A11y `96`, BP `96`, SEO `100` (CLS `0.014`, LCP `0.6 s`, FCP `0.2 s`) |
 | Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires configured Supabase Auth project credentials in `.env`) |
 | Docker Compose boot, deploy `v0.1.0` → `v0.1.1` → rollback `v0.1.0` → `v0.1.2` | **Passed** (15/15 containers up; all healthchecked services `healthy`; `7/7` smoke tests passed on every deploy & rollback) |
-| Observability stack & live `SyntheticGenerateFailed` incident reproduction | **Passed** (`reproduce_incident.ps1 -Action start` → `SyntheticGenerateFailed` fired in ~3m while `ApiHighErrorRate` stayed `inactive`; `-Action stop` passed all smoke tests) |
+| Live monitoring dashboard & firing alert screenshots | **Passed** (captured real PNGs under `docs/evidence/`; note idle `Worker Health` showed `DOWN` on Grafana because heartbeats currently refresh during job execution rather than via an idle worker timer) |
 | Dependency audits (`pip-audit`, `pnpm audit`) | **Passed** (0 known vulnerabilities on `2026-12-29`) |
 | Trivy container image scans (`api` & `web`, `v0.1.2`) | **Passed** (`CRITICAL=0 HIGH=0` on both after `web/Dockerfile` hardening; before-fix `web:v0.1.0` had `25 HIGH`) |
 | Gitleaks scan (10 commits) | **Passed** (`0` real secrets; 1 false positive on synthetic `Idempotency-Key` test fixture allowlisted narrowly in `.gitleaks.toml` — see `F-011`) |

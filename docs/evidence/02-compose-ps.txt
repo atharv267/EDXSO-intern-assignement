@@ -1,0 +1,16 @@
+﻿NAME                          IMAGE                            COMMAND                  SERVICE        CREATED              STATUS                    PORTS
+edxso-studio-alert-sink-1     python:3.12-slim-trixie          "python /app/sink.py"    alert-sink     4 hours ago          Up 46 seconds             
+edxso-studio-alertmanager-1   prom/alertmanager:v0.35.1        "/bin/alertmanager -…"   alertmanager   43 seconds ago       Up 42 seconds             127.0.0.1:9093->9093/tcp
+edxso-studio-alloy-1          grafana/alloy:v1.23.0            "/bin/alloy run /etc…"   alloy          4 hours ago          Up 46 seconds             
+edxso-studio-api-1            edxso-video-ad-api:v0.1.2        "uvicorn app.main:ap…"   api            4 hours ago          Up 46 seconds (healthy)   8000/tcp
+edxso-studio-beat-1           edxso-video-ad-api:v0.1.2        "celery -A app.worke…"   beat           4 hours ago          Up 46 seconds (healthy)   8000/tcp
+edxso-studio-blackbox-1       prom/blackbox-exporter:v0.30.0   "/bin/blackbox_expor…"   blackbox       4 hours ago          Up 46 seconds             9115/tcp
+edxso-studio-canary-1         edxso-studio-canary              "node canary.mjs"        canary         4 hours ago          Up 46 seconds             9108/tcp
+edxso-studio-grafana-1        grafana/grafana:11.6.16          "/run.sh"                grafana        43 seconds ago       Up 42 seconds             127.0.0.1:3001->3000/tcp
+edxso-studio-loki-1           grafana/loki:3.6.24              "/usr/bin/loki -conf…"   loki           4 hours ago          Up 46 seconds             3100/tcp
+edxso-studio-postgres-1       postgres:17-alpine3.25           "docker-entrypoint.s…"   postgres       4 hours ago          Up 46 seconds (healthy)   5432/tcp
+edxso-studio-prometheus-1     prom/prometheus:v3.17.0          "/bin/prometheus --c…"   prometheus     7 minutes ago        Up 46 seconds             127.0.0.1:9090->9090/tcp
+edxso-studio-proxy-1          nginx:stable-alpine3.24-perl     "/docker-entrypoint.…"   proxy          About a minute ago   Up 46 seconds (healthy)   127.0.0.1:8080->8080/tcp
+edxso-studio-redis-1          redis:7.2.17-alpine3.22          "docker-entrypoint.s…"   redis          4 hours ago          Up 46 seconds (healthy)   6379/tcp
+edxso-studio-web-1            edxso-video-ad-web:v0.1.2        "docker-entrypoint.s…"   web            4 hours ago          Up 46 seconds (healthy)   3000/tcp
+edxso-studio-worker-1         edxso-video-ad-api:v0.1.2        "celery -A app.worke…"   worker         4 hours ago          Up 46 seconds (healthy)   8000/tcp
