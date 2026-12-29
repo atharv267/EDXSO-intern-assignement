@@ -27,19 +27,19 @@
 | --- | --- |
 | Phase 1 docs, attack-surface map, threat model, Mermaid sources | Created & committed (`1ceaeb7`) |
 | Phase 2 API, queue/outbox, reconciler, credits, auth, isolation (`pytest`) | **Passed** (15 passed, 1 skipped — SQLite + in-memory Redis fallback) |
-| Phase 2 live Postgres RLS, triggers, partial unique indexes (`test_rls_postgres.py`) | `not tested` (Docker Desktop daemon was not running during Phase 2; run with `POSTGRES_TEST_URL` once Docker/Supabase is up) |
-| Live Redis broker + multi-process Celery worker kill test | `not tested` (Docker daemon stopped; unit/fault-injection logic verified via pytest) |
+| Phase 2 live Postgres 17 RLS, triggers, partial unique indexes (`test_rls_postgres.py`) | **Passed** (`1 passed in 0.36s` against `postgres:17-alpine3.25`) |
+| Live Redis broker + multi-process Celery worker/beat containers | **Passed** (`worker` and `beat` both `healthy` on `v0.1.2` after adding explicit `packaging==26.4`) |
 | Mermaid PNG renders (`architecture.png`, `trust-boundaries.png`, `risk-heatmap.png`) | **Passed** (rendered via Playwright + Chrome + Mermaid v11 ESM; visually inspected) |
 | Web UI build, typecheck, `scan-bundle.mjs`, Playwright E2E (desktop + mobile) | **Passed** (`next build` 7 routes, `tsc --noEmit` clean, bundle scan clean w/ narrow documented `@supabase/auth-js` constant, 4/4 Playwright tests passed via system Chrome) |
 | Lighthouse scores (`/` Studio production build, `2026-12-29`) | **Passed** — Mobile: Perf `95`, A11y `96`, BP `96`, SEO `100` (CLS `0.06`, LCP `2.8 s`, FCP `0.8 s`); Desktop: Perf `100`, A11y `96`, BP `96`, SEO `100` (CLS `0.014`, LCP `0.6 s`, FCP `0.2 s`) |
-| Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
-| Docker Compose YAML validation & script syntax | **Passed** (`docker compose config` validated all 8 services; 4 PowerShell scripts parsed with 0 errors) |
-| Live `docker compose up`, deploy smoke test, and one-command rollback execution | `not tested` (Docker Desktop daemon was not running on the host during Phase 4; start Docker Desktop and run `.\scripts\dev.ps1 up`, `deploy -Tag v2`, `rollback` to capture live output) |
-| Observability config, alert rules, dashboard JSON, canary, incident overlay | **Validated** (Compose overlays `config -q` passed, Grafana JSON valid, JS/PS1 syntax clean) |
-| Live monitoring dashboard screenshot & firing alert capture | `not tested` (Docker Desktop daemon stopped; run `docker compose -f infra/docker-compose.yml -f infra/docker-compose.observability.yml --env-file .env up -d --build`, then `.\scripts\reproduce_incident.ps1 -Action start`) |
+| Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires configured Supabase Auth project credentials in `.env`) |
+| Docker Compose boot, deploy `v0.1.0` → `v0.1.1` → rollback `v0.1.0` → `v0.1.2` | **Passed** (15/15 containers up; all healthchecked services `healthy`; `7/7` smoke tests passed on every deploy & rollback) |
+| Observability stack & live `SyntheticGenerateFailed` incident reproduction | **Passed** (`reproduce_incident.ps1 -Action start` → `SyntheticGenerateFailed` fired in ~3m while `ApiHighErrorRate` stayed `inactive`; `-Action stop` passed all smoke tests) |
 | Dependency audits (`pip-audit`, `pnpm audit`) | **Passed** (0 known vulnerabilities on `2026-12-29`) |
+| Trivy container image scans (`api` & `web`, `v0.1.2`) | **Passed** (`CRITICAL=0 HIGH=0` on both after `web/Dockerfile` hardening; before-fix `web:v0.1.0` had `25 HIGH`) |
+| Gitleaks scan (9 commits) | **1 finding to triage** (`F-011` in `security/findings.md`; run `-v --redact` interactively to inspect/remediate) |
+| Semgrep SAST (`1.190.0`) | `not tested` locally (wired in `.github/workflows/ci.yml`) |
 | Controlled scraping test (`tests/security/scrape_demo.py`) | **Passed** (BEFORE: 45/45 `200`, 540 items; AFTER: 30 `200` / 15 `429` w/ `Retry-After`, 360 items) |
 | GitHub Actions CI/CD workflows & Dependabot | Created (all Actions pinned to full 40-char SHAs); execution on GitHub pending push |
-| Gitleaks, Semgrep, Trivy container scan | `not tested` locally (binaries missing / Docker stopped; wired in `.github/workflows/ci.yml`) |
 | Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile | `not tested` (requires user's free Cloudflare domain; config templates & free-tier docs in `infra/cloudflare/`) |
-| k6 50-VU load test (baseline & tuned) | `not tested` (Docker Desktop daemon stopped; scripts, pinned `grafana/k6:2.4.0`, hardware specs, and tuned overlay ready in `tests/load/` and `docs/load-test-report.md`) |
+| k6 50-VU load test (baseline & tuned, local origin) | **Passed (catalog fallback)** — Baseline `95.33 req/s`, `p95=59.92 ms`; Tuned `97.35 req/s`, `p95=24.71 ms` (`-59%`), `0` `5xx`. Authenticated `POST /api/generate` 50-VU run remains `not tested` pending live JWTs. |

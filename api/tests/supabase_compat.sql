@@ -44,3 +44,7 @@ begin
     create role service_role nologin bypassrls;
   end if;
 end $$;
+
+-- Mirror Supabase defaults so tests verify RLS policies directly (not missing schema grants)
+grant usage on schema storage to anon, authenticated;
+grant select on storage.objects to anon, authenticated;

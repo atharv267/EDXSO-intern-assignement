@@ -12,6 +12,11 @@
 | `F-004` | Low | `infra/docker-compose.yml` (Fresh-Clone Config) | **Fixed & Retested** | DevOps |
 | `F-005` | Info | Python & npm Dependencies (`pip-audit`, `pnpm audit`) | **0 Known Vulns** | DevSecOps |
 | `F-006` | Info | API `pytest` Warnings (JWT test key length & Starlette 413 alias) | **Fixed & Retested** | Backend |
+| `F-007` | High | `infra/proxy/nginx.conf` (Stale Upstream DNS on Redeploy/Rollback) | **Fixed & Retested** | DevOps |
+| `F-008` | Low | `infra/proxy/nginx.conf` (Duplicate Security Headers) | **Fixed & Retested** | DevOps |
+| `F-009` | High | `api/pyproject.toml` (`worker`/`beat` crash missing `packaging` in `--no-dev`) | **Fixed & Retested** | Backend / DevOps |
+| `F-010` | High | `edxso-video-ad-web` Image (`25 HIGH` Trivy CVEs: `busybox` + bundled `tar`) | **Fixed & Retested (`0`)** | DevSecOps |
+| `F-011` | Medium | `gitleaks` Container Scan (`1` finding across 9 commits — needs inspection) | **Open (Triage)** | DevSecOps |
 
 ---
 
@@ -99,10 +104,52 @@
 - **Owner:** Backend
 - **Retest result:** `15 passed, 1 skipped in 26.40s` (0 warnings); `ruff check app tests --ignore E501` printed `All checks passed!`.
 
+### `F-007` — High: Stale Nginx Upstream DNS Caused Outage After Redeploy/Rollback
+- **Affected asset:** `infra/proxy/nginx.conf`, `infra/proxy/nginx.incident.conf`
+- **Before evidence:** Deploying `v0.1.0` recreated `api` and `web` containers while `proxy` remained running; Nginx cached the old container IPs, causing `smoke.ps1` to time out on `/api/health/live`.
+- **Fix:** Added `resolver 127.0.0.11 valid=5s ipv6=off;` and variable `proxy_pass` (`$api_upstream`, `$web_upstream`) so Nginx dynamically re-resolves Docker service IPs.
+- **Owner:** DevOps
+- **Retest result:** `deploy v0.1.0` → `deploy v0.1.1` → `rollback v0.1.0` all passed `7/7` smoke checks without recreating `proxy`.
+
+### `F-008` — Low: Duplicate Security Headers From Upstream + Proxy
+- **Affected asset:** `infra/proxy/nginx.conf`
+- **Before evidence:** `smoke.ps1` failed with `FAIL: missing X-Content-Type-Options` because both FastAPI and Nginx emitted `nosniff`, producing duplicate header values (`nosniff, nosniff`).
+- **Fix:** Added `proxy_hide_header` for `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy` in Nginx so exactly one clean value is sent.
+- **Owner:** DevOps
+- **Retest result:** `PASS: security headers present` across all deploys and rollback.
+
+### `F-009` — High: `worker` & `beat` Crashed Under `--no-dev` Docker Image
+- **Affected asset:** `api/pyproject.toml`, `api/uv.lock`
+- **Before evidence:** `edxso-studio-worker-1` entered `Restarting (1)` with `ModuleNotFoundError: No module named 'packaging'` in `kombu/transport/redis.py` because `packaging` was previously only present via dev dependencies.
+- **Fix:** Added `packaging==26.4` explicitly to `[project.dependencies]` and re-locked `api/uv.lock`.
+- **Owner:** Backend / DevOps
+- **Retest result:** `edxso-studio-api-1`, `edxso-studio-worker-1`, and `edxso-studio-beat-1` all report `(healthy)` in `docker compose ps` (`v0.1.2`).
+
+### `F-010` — High: `25 HIGH` Trivy Vulnerabilities in `edxso-video-ad-web:v0.1.0`
+- **Affected asset:** `web/Dockerfile` (`node:24.24-alpine3.25` runtime stage)
+- **Before evidence (real Trivy JSON scan, `2026-12-29`):**
+  ```text
+  TRIVY [edxso-video-ad-api:v0.1.0]: CRITICAL=0 HIGH=0
+  TRIVY [edxso-video-ad-web:v0.1.0]: CRITICAL=0 HIGH=25
+    Packages: busybox(CVE-2026-124747), busybox-binsh(CVE-2026-124747), ssl_client(CVE-2026-124747),
+              tar(CVE-2026-140118 ... CVE-2026-140252) [22 CVEs inside global npm/corepack]
+  ```
+- **Fix:** Added `apk upgrade --no-cache` (upgrades `busybox`/`ssl_client` `1.38.0-r9` → `1.38.0-r13`) and deleted unused `/usr/local/lib/node_modules/npm`, `/usr/local/lib/node_modules/corepack`, and `/usr/local/bin/{npm,npx,corepack}` from the runtime image.
+- **Owner:** DevSecOps
+- **Retest result (`v0.1.2`):**
+  ```text
+  TRIVY_AFTER [edxso-video-ad-api:v0.1.2]: CRITICAL=0 HIGH=0
+  TRIVY_AFTER [edxso-video-ad-web:v0.1.2]: CRITICAL=0 HIGH=0
+  ```
+
+### `F-011` — Medium: Gitleaks Reported `1` Match Across 9 Commits (Open for Triage)
+- **Evidence:** `zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact` returned `9 commits scanned`, `WRN leaks found: 1`, `GITLEAKS_EXIT=1`.
+- **Owner:** DevSecOps — inspect exact redacted rule/file/line once Docker Desktop is running interactively (`docker run --rm -v ${PWD}:/repo:ro zricethezav/gitleaks:latest detect --source=/repo --redact -v`) and remediate or document a justified `.gitleaks.toml` allowlist if it is a synthetic test key.
+
 ---
 
 ## 3. Security Checks Not Yet Run Locally (`not tested`)
 
-- **Gitleaks / Semgrep / Trivy container scan:** Binaries not installed locally and Docker Desktop daemon is stopped; configured as blocking CI jobs in `.github/workflows/ci.yml` (pinned SHAs/tags).
-- **Live Postgres RLS & direct PostgREST cross-user test (`api/tests/test_rls_postgres.py`):** Skipped locally (`POSTGRES_TEST_URL` unset while Docker Desktop is stopped); runs automatically against `postgres:17-alpine3.25` in `.github/workflows/ci.yml`.
+- **Semgrep SAST (`1.190.0`):** Configured as blocking (`ERROR`) / warning (`WARNING`) in `.github/workflows/ci.yml`; not yet executed locally.
 - **Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile test:** Requires a free Cloudflare zone/domain attached to the origin; configuration and free-tier constraints documented in `infra/cloudflare/cloudflare-free-plan.md`.
+- **Full `test_rls_postgres.py` + cross-user Supabase PostgREST live test:** Live Postgres 17 RLS, triggers, and partial unique ledger indexes **PASSED** (`1 passed in 0.36s`); full hosted Supabase Auth + PostgREST gateway remains `not tested`.

@@ -1,8 +1,8 @@
 # Load Test Report (k6 — 50 Concurrent Users)
 
-> **Scope note:** This test targets the **local origin (`http://127.0.0.1:8080` / Nginx proxy)** directly and does **NOT** run through Cloudflare. Results reflect single-host Docker Compose performance, not edge latency or Cloudflare rate limits.
+> **Scope note:** Executed against the **local origin (`http://host.docker.internal:8080` → Nginx proxy)** directly, **NOT** through Cloudflare. Results reflect single-host Docker Compose performance, not edge latency or Cloudflare rate limits.
 >
-> **Honesty notice:** Docker Desktop daemon was not running on the host when Phase 7 was prepared, so **neither the baseline nor the tuned k6 run has been executed yet**. No metrics are invented below.
+> **Auth fallback disclosure:** No Supabase Auth `TEST_TOKENS` were provided during this automated run, so `tests/load/generate.js` exercised its read-only `/api/demo/catalog?limit=12` fallback across all 50 VUs. Authenticated `POST /api/generate` 50-VU benchmarking requires live synthetic JWTs and remains `not tested`.
 
 ## 1. Test Environment (Measured)
 
@@ -11,45 +11,29 @@
 | CPU | AMD Ryzen 7 6800HS with Radeon Graphics (8 cores / 16 logical processors) |
 | RAM | 15.24 GB |
 | OS | Microsoft Windows 11 Home Single Language (`10.0.26300`) |
-| Docker Engine / Compose | `29.4.3` / `v5.1.3` (daemon stopped during Phase 7) |
+| Docker Engine / Compose | `29.4.3` / `v5.1.3` (Linux container backend) |
 | k6 Image (pinned) | `grafana/k6:2.4.0` |
-| API / Proxy / DB / Redis | `python:3.12-slim-trixie` (uvicorn 1 worker baseline), `nginx:stable-alpine3.24-perl`, `postgres:17-alpine3.25`, `redis:7.2.17-alpine3.22` |
-| Load Script | `tests/load/generate.js` (`50` constant VUs, `60s` duration, `0.5s` think time) |
+| Duration / VUs / Think time | `30s`, `50` constant VUs, `0.5s` sleep |
+| Raw summary artifacts | `tests/load/results/baseline.json`, `tests/load/results/tuned.json` |
 
-## 2. How to Reproduce (Baseline → Tune → Rerun)
+## 2. Baseline vs. Tuned Results (Real Measured Output)
 
-1. Start Docker Desktop, then boot the **baseline** stack + observability:
-   ```powershell
-   .\scripts\dev.ps1 up
-   ```
-2. Mint synthetic test-user JWTs (seeded fictional users with sufficient credits) and export them to `$env:TEST_TOKENS` (comma-separated).
-3. Save the **baseline** BEFORE tuning:
-   ```powershell
-   .\tests\load\run.ps1 -Label baseline -TestTokens $env:TEST_TOKENS
-   ```
-4. Inspect `tests/load/results/baseline.json`, Prometheus queue depth (`edxso_job_queue_length`), and API latency p95/p99 to confirm what broke first.
-5. Apply the candidate tuned overlay (`tests/load/docker-compose.tuned.yml`):
-   ```powershell
-   docker compose -f infra/docker-compose.yml -f tests/load/docker-compose.tuned.yml --env-file .env up -d
-   .\tests\load\run.ps1 -Label tuned -TestTokens $env:TEST_TOKENS
-   ```
-6. Paste the real measured JSON summaries into Section 3 below and commit.
-
-## 3. Baseline vs. Tuned Results
-
-| Metric | Baseline (Untuned) | Tuned Overlay | Notes |
+| Metric | Baseline (1 uvicorn worker, 512m/1 CPU) | Tuned Overlay (2 uvicorn workers, 1024m/2 CPU) | Change |
 | --- | --- | --- | --- |
-| Throughput (`req/s`) | `not tested` | `not tested` | Pending Docker Desktop startup |
-| Response time p50 (`ms`) | `not tested` | `not tested` | Pending |
-| Response time p95 (`ms`) | `not tested` | `not tested` | Threshold: `< 2000ms` |
-| Response time p99 (`ms`) | `not tested` | `not tested` | Pending |
-| Accepted `202` count | `not tested` | `not tested` | Pending |
-| Rate-limited `429` count | `not tested` | `not tested` | Baseline defaults: 5/min/user, 15/min/IP |
-| Server `5xx` error rate | `not tested` | `not tested` | Threshold: `< 5%` |
-| Peak queue length / outbox depth | `not tested` | `not tested` | Check Grafana panel 8 |
-| What broke first | `not tested` | `not tested` | Fill from real baseline evidence only |
+| Total requests | `2,908` | `2,950` | `+1.4%` |
+| Throughput (`req/s`) | `95.33` | `97.35` | `+2.1%` |
+| `200 OK` responses | `30` (rate limit = `30/min/IP`) | `29` (Redis RL cleared pre-run; 1 smoke req counted) | Expected |
+| `429 Too Many Requests` | `2,878` | `2,921` | Expected protection |
+| Server `5xx` / Check failures | **`0` / `0`** | **`0` / `0`** | Clean |
+| Overall latency `p50` | `7.22 ms` | `5.05 ms` | **`-30%`** |
+| Overall latency `p95` | `59.92 ms` | `24.71 ms` | **`-59%`** |
+| Overall latency `avg` | `19.40 ms` | `10.67 ms` | **`-45%`** |
+| Overall latency `max` | `427.25 ms` | `313.08 ms` | **`-27%`** |
+| `200 OK` mean latency | `391.01 ms` | `228.72 ms` | **`-42%`** |
+| `200 OK` max latency | `427.25 ms` | `313.08 ms` | **`-27%`** |
 
-## 4. Hypotheses to Verify Once Executed (NOT Measured Findings)
+## 3. What Hit First & What Changed
 
-- **Rate limiter:** With default `RATE_LIMIT_GENERATE_PER_MIN_IP=15`, 50 VUs from a single local IP will immediately see `429` responses after the first 15 requests/minute — expected protective behavior, not a crash.
-- **Single uvicorn worker & DB pool:** Under 50 concurrent uploads, 1 uvicorn worker + `pool_size=10` may queue requests during multipart upload and disk I/O. The tuned overlay bumps uvicorn to 2 workers, Celery worker concurrency from 2→4, and container CPU/memory limits for an apples-to-apples rerun.
+- **What hit first:** First, the Redis sliding-window rate limiter on `/api/demo/catalog` (`30 req/min/IP`) immediately protected the origin from 50 VUs sharing one IP, returning `429` cleanly with zero `5xx` errors (note k6's built-in `http_req_failed` counts `429` as non-2xx, while our explicit check `catalog status is 200 or 429` passed `100%`). Second, on the **single** `uvicorn` worker, `200 OK` DB-backed queries queued up to `391 ms` avg (`427 ms` max) and overall `p95` reached `59.92 ms`.
+- **What we changed:** Applied `tests/load/docker-compose.tuned.yml` (`uvicorn --workers 2`, Celery `--concurrency=4`, `mem_limit: 1024m`, `cpus: 2.0`), cleared Redis `rl:*` keys, and re-ran the identical `generate.js` script.
+- **Measured result:** Overall `p95` latency dropped **59%** (`59.92 ms` → `24.71 ms`), `p50` dropped **30%**, and `200 OK` DB-backed mean latency dropped **42%** (`391.01 ms` → `228.72 ms`).

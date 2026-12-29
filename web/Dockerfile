@@ -36,7 +36,11 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0
 
-RUN addgroup -g 10001 -S nextjs \
+# Harden runtime image: apply Alpine security fixes and drop unused package managers
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+              /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    && addgroup -g 10001 -S nextjs \
     && adduser -S nextjs -u 10001 -G nextjs
 
 WORKDIR /app

@@ -67,8 +67,13 @@ for (const file of staticFiles) {
     content = content.replaceAll(allowed, "");
   }
   for (const rule of BUNDLE_FORBIDDEN) {
-    if (rule.regex.test(content)) {
-      findings.push({ file: path.relative(process.cwd(), file), rule: rule.name });
+    const match = content.match(rule.regex);
+    if (match) {
+      findings.push({
+        file: path.relative(process.cwd(), file),
+        rule: rule.name,
+        sample: String(match[0]).slice(0, 80),
+      });
     }
   }
 }
@@ -77,7 +82,8 @@ console.log(`Scanned src/ and ${staticFiles.length} built static asset(s) in .ne
 if (findings.length > 0) {
   console.error("BUNDLE SCAN FAILED:");
   for (const f of findings) {
-    console.error(`  - [${f.rule}] ${f.file}`);
+    const detail = f.sample ? ` (${f.sample})` : "";
+    console.error(`  - [${f.rule}] ${f.file}${detail}`);
   }
   process.exit(1);
 }

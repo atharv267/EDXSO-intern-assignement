@@ -16,7 +16,7 @@ until curl -fsS "${BASE_URL}/api/health/live" >/dev/null 2>&1; do
 done
 echo "PASS: GET /api/health/live"
 
-curl -fsS "${BASE_URL}/api/health/ready" | grep -q '"db":"up"'
+curl -fsS "${BASE_URL}/api/health/ready" | grep -Eq '"db"[[:space:]]*:[[:space:]]*"up"'
 echo "PASS: GET /api/health/ready (db=up)"
 
 curl -fsS "${BASE_URL}/" | grep -q "Generate Video Ad"

@@ -99,15 +99,6 @@ export default function StudioPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-7 w-48" />
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
-
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       <section className="lg:col-span-7">
@@ -126,17 +117,25 @@ export default function StudioPage() {
             )}
           </div>
 
-          {!token && (
-            <div className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-              Sign in with a synthetic test account to submit jobs.{" "}
-              <Link href="/login" className="font-medium underline">
-                Go to sign in
-              </Link>
-              .
+          {loading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-9 w-36" />
             </div>
-          )}
+          ) : (
+            <>
+              {!token && (
+                <div className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                  Sign in with a synthetic test account to submit jobs.{" "}
+                  <Link href="/login" className="font-medium underline">
+                    Go to sign in
+                  </Link>
+                  .
+                </div>
+              )}
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
+              <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
             <div>
               <label htmlFor="product-image" className="mb-1.5 block text-sm font-medium text-slate-800">
                 Product image (PNG, JPEG, WebP — max 5 MiB)
@@ -218,6 +217,8 @@ export default function StudioPage() {
               </Button>
             </div>
           </form>
+            </>
+          )}
         </Card>
       </section>
 
