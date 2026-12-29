@@ -37,8 +37,8 @@
 | Observability stack & live `SyntheticGenerateFailed` incident reproduction | **Passed** (`reproduce_incident.ps1 -Action start` → `SyntheticGenerateFailed` fired in ~3m while `ApiHighErrorRate` stayed `inactive`; `-Action stop` passed all smoke tests) |
 | Dependency audits (`pip-audit`, `pnpm audit`) | **Passed** (0 known vulnerabilities on `2026-12-29`) |
 | Trivy container image scans (`api` & `web`, `v0.1.2`) | **Passed** (`CRITICAL=0 HIGH=0` on both after `web/Dockerfile` hardening; before-fix `web:v0.1.0` had `25 HIGH`) |
-| Gitleaks scan (9 commits) | **1 finding to triage** (`F-011` in `security/findings.md`; run `-v --redact` interactively to inspect/remediate) |
-| Semgrep SAST (`1.190.0`) | `not tested` locally (wired in `.github/workflows/ci.yml`) |
+| Gitleaks scan (10 commits) | **Passed** (`0` real secrets; 1 false positive on synthetic `Idempotency-Key` test fixture allowlisted narrowly in `.gitleaks.toml` — see `F-011`) |
+| Semgrep SAST (`semgrep/semgrep:1.190.0`) | **Passed (`ERROR`)** — `0` ERROR findings on `api/app` & `web/src` (`p/python`, `p/typescript`, `p/owasp-top-ten`); `WARNING` tier wired in CI (`not tested` locally) |
 | Controlled scraping test (`tests/security/scrape_demo.py`) | **Passed** (BEFORE: 45/45 `200`, 540 items; AFTER: 30 `200` / 15 `429` w/ `Retry-After`, 360 items) |
 | GitHub Actions CI/CD workflows & Dependabot | Created (all Actions pinned to full 40-char SHAs); execution on GitHub pending push |
 | Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile | `not tested` (requires user's free Cloudflare domain; config templates & free-tier docs in `infra/cloudflare/`) |

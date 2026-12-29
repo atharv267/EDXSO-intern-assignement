@@ -16,7 +16,7 @@
 | `F-008` | Low | `infra/proxy/nginx.conf` (Duplicate Security Headers) | **Fixed & Retested** | DevOps |
 | `F-009` | High | `api/pyproject.toml` (`worker`/`beat` crash missing `packaging` in `--no-dev`) | **Fixed & Retested** | Backend / DevOps |
 | `F-010` | High | `edxso-video-ad-web` Image (`25 HIGH` Trivy CVEs: `busybox` + bundled `tar`) | **Fixed & Retested (`0`)** | DevSecOps |
-| `F-011` | Medium | `gitleaks` Container Scan (`1` finding across 9 commits — needs inspection) | **Open (Triage)** | DevSecOps |
+| `F-011` | Medium | `gitleaks` Container Scan (`1` match — synthetic `Idempotency-Key` fixture) | **Closed (False Positive)** | DevSecOps |
 
 ---
 
@@ -142,14 +142,27 @@
   TRIVY_AFTER [edxso-video-ad-web:v0.1.2]: CRITICAL=0 HIGH=0
   ```
 
-### `F-011` — Medium: Gitleaks Reported `1` Match Across 9 Commits (Open for Triage)
-- **Evidence:** `zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact` returned `9 commits scanned`, `WRN leaks found: 1`, `GITLEAKS_EXIT=1`.
-- **Owner:** DevSecOps — inspect exact redacted rule/file/line once Docker Desktop is running interactively (`docker run --rm -v ${PWD}:/repo:ro zricethezav/gitleaks:latest detect --source=/repo --redact -v`) and remediate or document a justified `.gitleaks.toml` allowlist if it is a synthetic test key.
+### `F-011` — Medium: Gitleaks Match on Synthetic `Idempotency-Key` Test Fixture (Closed — False Positive)
+- **Before evidence:** `zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact -v` flagged 1 finding across 10 commits:
+  ```text
+  RuleID:      generic-api-key
+  File:        api/tests/test_security_and_isolation.py:38
+  Finding:     ...Bearer {token_a}", "Idempotency-Key": "REDACTED"},
+  Commit:      13eeeb731343f161e393e8ed90edcc50759997a7
+  ```
+- **Assessment:** False positive — Gitleaks' generic heuristic matched the synthetic test header `"Idempotency-Key": "idem-isolation-001"` because the header name ends in `-Key`. Zero real secrets exist anywhere in git history.
+- **Fix:** Added a tightly-scoped `.gitleaks.toml` extending the default ruleset to allowlist only `"Idempotency-Key": "idem-[a-z0-9-]+"` inside `api/tests/`.
+- **Owner:** DevSecOps
+
+### `F-012` — Info: Semgrep SAST `ERROR`-Severity Scan (`semgrep/semgrep:1.190.0`)
+- **Rulesets:** `p/python`, `p/typescript`, `p/owasp-top-ten` (`--severity ERROR`) over `api/app` and `web/src`.
+- **Evidence:** `SEMGREP_ERR_EXIT=0`, `SEMGREP_ERRORS=0`.
+- **Owner:** DevSecOps
 
 ---
 
 ## 3. Security Checks Not Yet Run Locally (`not tested`)
 
-- **Semgrep SAST (`1.190.0`):** Configured as blocking (`ERROR`) / warning (`WARNING`) in `.github/workflows/ci.yml`; not yet executed locally.
+- **Semgrep `WARNING`-severity scan (`1.190.0`):** Configured as non-blocking warning in `.github/workflows/ci.yml`; timed out waiting on Docker session during local pass.
 - **Live Cloudflare Tunnel / WAF / Bot Fight Mode / Turnstile test:** Requires a free Cloudflare zone/domain attached to the origin; configuration and free-tier constraints documented in `infra/cloudflare/cloudflare-free-plan.md`.
-- **Full `test_rls_postgres.py` + cross-user Supabase PostgREST live test:** Live Postgres 17 RLS, triggers, and partial unique ledger indexes **PASSED** (`1 passed in 0.36s`); full hosted Supabase Auth + PostgREST gateway remains `not tested`.
+- **Full hosted Supabase Auth + PostgREST gateway test:** Live Postgres 17 RLS, triggers, and partial unique ledger indexes **PASSED** (`1 passed in 0.36s`); hosted Supabase Auth + PostgREST remains `not tested`.

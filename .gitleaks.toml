@@ -1,0 +1,13 @@
+# Extend default Gitleaks ruleset with a single narrowly-scoped allowlist entry
+# for the synthetic Idempotency-Key test header in pytest (finding F-011).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic Idempotency-Key header fixture in api/tests (not a secret)"
+paths = [
+  '''^api/tests/''',
+]
+regexes = [
+  '''"Idempotency-Key":\s*"idem-[a-z0-9-]+"''',
+]
