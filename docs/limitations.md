@@ -29,7 +29,7 @@
 | Phase 2 API, queue/outbox, reconciler, credits, auth, isolation (`pytest`) | **Passed** (15 passed, 1 skipped — SQLite + in-memory Redis fallback) |
 | Phase 2 live Postgres RLS, triggers, partial unique indexes (`test_rls_postgres.py`) | `not tested` (Docker Desktop daemon was not running during Phase 2; run with `POSTGRES_TEST_URL` once Docker/Supabase is up) |
 | Live Redis broker + multi-process Celery worker kill test | `not tested` (Docker daemon stopped; unit/fault-injection logic verified via pytest) |
-| Mermaid PNG renders | `not tested` (scheduled Phase 8) |
+| Mermaid PNG renders (`architecture.png`, `trust-boundaries.png`, `risk-heatmap.png`) | **Passed** (rendered via Playwright + Chrome + Mermaid v11 ESM; visually inspected) |
 | Web UI build, typecheck, `scan-bundle.mjs`, Playwright E2E (desktop + mobile) | **Passed** (`next build` 7 routes, `tsc --noEmit` clean, bundle scan clean w/ narrow documented `@supabase/auth-js` constant, 4/4 Playwright tests passed via system Chrome) |
 | Lighthouse scores | `not tested` (not yet run; run against Docker Compose same-origin stack in Phase 4/8 or locally via Chrome DevTools Lighthouse) |
 | Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
