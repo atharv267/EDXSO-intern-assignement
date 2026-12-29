@@ -31,7 +31,7 @@
 | Live Redis broker + multi-process Celery worker kill test | `not tested` (Docker daemon stopped; unit/fault-injection logic verified via pytest) |
 | Mermaid PNG renders (`architecture.png`, `trust-boundaries.png`, `risk-heatmap.png`) | **Passed** (rendered via Playwright + Chrome + Mermaid v11 ESM; visually inspected) |
 | Web UI build, typecheck, `scan-bundle.mjs`, Playwright E2E (desktop + mobile) | **Passed** (`next build` 7 routes, `tsc --noEmit` clean, bundle scan clean w/ narrow documented `@supabase/auth-js` constant, 4/4 Playwright tests passed via system Chrome) |
-| Lighthouse scores | `not tested` (not yet run; run against Docker Compose same-origin stack in Phase 4/8 or locally via Chrome DevTools Lighthouse) |
+| Lighthouse scores (`/` Studio production build, `2026-12-29`) | **Passed** — Mobile: Perf `95`, A11y `96`, BP `96`, SEO `100` (CLS `0.06`, LCP `2.8 s`, FCP `0.8 s`); Desktop: Perf `100`, A11y `96`, BP `96`, SEO `100` (CLS `0.014`, LCP `0.6 s`, FCP `0.2 s`) |
 | Full end-to-end signed-in Studio → Generate → Video playback test | `not tested` (requires running Supabase Auth + API + Worker + Redis stack in Phase 4) |
 | Docker Compose YAML validation & script syntax | **Passed** (`docker compose config` validated all 8 services; 4 PowerShell scripts parsed with 0 errors) |
 | Live `docker compose up`, deploy smoke test, and one-command rollback execution | `not tested` (Docker Desktop daemon was not running on the host during Phase 4; start Docker Desktop and run `.\scripts\dev.ps1 up`, `deploy -Tag v2`, `rollback` to capture live output) |

@@ -41,7 +41,7 @@ def validate_image_upload(data: bytes, max_bytes: int) -> ValidatedUpload:
         )
     if len(data) > max_bytes:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=f"Uploaded image exceeds {max_bytes // (1024 * 1024)} MiB limit",
         )
     detected_mime = detect_image_mime(data)

@@ -11,7 +11,7 @@ async def test_auth_missing_expired_and_invalid_jwt_rejected(client):
     assert (
         await client.get("/api/me", headers={"Authorization": f"Bearer {expired}"})
     ).status_code == 401
-    forged = make_jwt(USER_A_ID, secret="wrong-secret-key-at-all-times")
+    forged = make_jwt(USER_A_ID, secret="wrong-secret-key-at-all-times-32bytes-min")
     assert (
         await client.get("/api/me", headers={"Authorization": f"Bearer {forged}"})
     ).status_code == 401

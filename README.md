@@ -65,6 +65,12 @@ api/.venv/bin/python tests/security/scrape_demo.py
 ## Environment Variables
 All variables are documented with placeholders in [.env.example](.env.example). Only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_TURNSTILE_SITE_KEY` reach the browser bundle; all secrets remain strictly server-side.
 
+## Measured Lighthouse Scores (`/` Studio, `2026-12-29`)
+| Preset | Performance | Accessibility | Best Practices | SEO | CLS | LCP | FCP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mobile | `95` | `96` | `96` | `100` | `0.06` | `2.8 s` | `0.8 s` |
+| Desktop | `100` | `96` | `96` | `100` | `0.014` | `0.6 s` | `0.2 s` |
+
 ## Deliverables Index
 - System architecture: [docs/architecture.mmd](docs/architecture.mmd) (PNG: [docs/architecture.png](docs/architecture.png))
 - Trust boundaries: [docs/trust-boundaries.mmd](docs/trust-boundaries.mmd) (PNG: [docs/trust-boundaries.png](docs/trust-boundaries.png))

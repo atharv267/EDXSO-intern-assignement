@@ -11,7 +11,7 @@
 | `F-003` | Medium | `web/scripts/scan-bundle.mjs` (Bundle Leak Gate) | **Fixed & Retested** | Frontend / CI |
 | `F-004` | Low | `infra/docker-compose.yml` (Fresh-Clone Config) | **Fixed & Retested** | DevOps |
 | `F-005` | Info | Python & npm Dependencies (`pip-audit`, `pnpm audit`) | **0 Known Vulns** | DevSecOps |
-| `F-006` | Info | API `pytest` Warnings (JWT test key length & Starlette 413 alias) | **Open (Low)** | Backend |
+| `F-006` | Info | API `pytest` Warnings (JWT test key length & Starlette 413 alias) | **Fixed & Retested** | Backend |
 
 ---
 
@@ -93,10 +93,11 @@
   ```
 - **Owner:** DevSecOps
 
-### `F-006` — Info: Minor Test/Deprecation Warnings (Open)
-- `api/tests/conftest.py` / `test_security_and_isolation.py`: `PyJWT` emitted `InsecureKeyLengthWarning` for the 29-byte deliberately-wrong forged secret used in the negative JWT test.
-- `api/app/security/uploads.py`: `HTTP_413_REQUEST_ENTITY_TOO_LARGE` is deprecated in Starlette in favor of `HTTP_413_CONTENT_TOO_LARGE`.
-- **Owner:** Backend (scheduled cleanup; non-blocking).
+### `F-006` — Info: Minor Test/Deprecation Warnings (Fixed)
+- `api/tests/test_security_and_isolation.py`: lengthened the deliberately-wrong forged JWT test secret from 29 bytes to >=32 bytes to clear `PyJWT` `InsecureKeyLengthWarning`.
+- `api/app/security/uploads.py`: switched deprecated `HTTP_413_REQUEST_ENTITY_TOO_LARGE` to `HTTP_413_CONTENT_TOO_LARGE`.
+- **Owner:** Backend
+- **Retest result:** `15 passed, 1 skipped in 26.40s` (0 warnings); `ruff check app tests --ignore E501` printed `All checks passed!`.
 
 ---
 
