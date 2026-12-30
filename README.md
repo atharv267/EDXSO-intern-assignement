@@ -72,6 +72,7 @@ All variables are documented with placeholders in [.env.example](.env.example). 
 | Desktop | `100` | `96` | `96` | `100` | `0.014` | `0.6 s` | `0.2 s` |
 
 ## Deliverables Index
+- Full project guide (everything built, used, local run, GitHub upload): [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)
 - System architecture: [docs/architecture.mmd](docs/architecture.mmd) (PNG: [docs/architecture.png](docs/architecture.png))
 - Trust boundaries: [docs/trust-boundaries.mmd](docs/trust-boundaries.mmd) (PNG: [docs/trust-boundaries.png](docs/trust-boundaries.png))
 - Attack surface & threat model: [docs/attack-surface.md](docs/attack-surface.md), [docs/threat-model.md](docs/threat-model.md)
