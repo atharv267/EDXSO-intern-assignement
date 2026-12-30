@@ -3,7 +3,7 @@
 # ==============================================================================
 FROM ghcr.io/astral-sh/uv:0.14.0 AS uv_bin
 
-FROM python:3.12-slim-trixie AS builder
+FROM python:3.15-slim-trixie AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
@@ -14,7 +14,7 @@ COPY --from=uv_bin /uv /uvx /bin/
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-FROM python:3.12-slim-trixie AS runtime
+FROM python:3.15-slim-trixie AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
