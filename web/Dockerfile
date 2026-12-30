@@ -2,7 +2,7 @@
 # Multi-stage non-root image for Next.js App Router frontend.
 # Runs scan-bundle.mjs at build time to block localhost/secret/source-map leaks.
 # ==============================================================================
-FROM node:24.24-alpine3.25 AS base
+FROM node:26.15-alpine3.25 AS base
 ENV PNPM_HOME="/pnpm" \
     PATH="/pnpm:$PATH" \
     NEXT_TELEMETRY_DISABLED=1
@@ -30,7 +30,7 @@ ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
 
 RUN pnpm run typecheck && pnpm run build && pnpm run scan:bundle
 
-FROM node:24.24-alpine3.25 AS runtime
+FROM node:26.15-alpine3.25 AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
